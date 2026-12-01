@@ -75,3 +75,182 @@ canvas_gradient = vertical_gradient(
     (43, 10, 70),
     (8, 24, 55)
 )
+
+# Animated starfield
+stars = []
+
+for _ in range(90):
+    stars.append({
+        "x": random.randint(canvas.left + 8, canvas.right - 8),
+        "y": random.randint(canvas.top + 8, canvas.bottom - 8),
+        "speed": random.uniform(0.3, 1.3),
+        "radius": random.choice([1, 1, 1, 2]),
+        "color": random.choice([
+            (65, 60, 105),
+            (75, 70, 130),
+            (55, 90, 125),
+            (120, 55, 100)
+        ])
+    })
+# Toolbar item positions and colors
+toolbar_items = [
+    ("DRAW", 30, CYAN),
+    ("BRUSH", 190, PINK),
+    ("COLOR", 350, YELLOW),
+    ("SIZE", 510, CYAN),
+    ("ERASER", 670, PINK),
+    ("SAVE", 830, YELLOW),
+]
+
+clock = pygame.time.Clock()
+running = True
+
+while running:
+    # Handle events
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    # Background
+    screen.fill(BACKGROUND)
+
+    # Header panel
+    pygame.draw.rect(
+        screen, PANEL, (20, 15, 960, 70), border_radius=8
+    )
+    pygame.draw.rect(
+        screen, CYAN, (20, 15, 960, 70), 2, border_radius=8
+    )
+
+    # Application title
+    title = title_font.render("NEON CANVAS", True, CYAN)
+    screen.blit(title, (38, 24))
+
+    # Small header subtitle
+    subtitle = small_font.render(
+        "ART STATION", True, PINK
+    )
+    screen.blit(subtitle, (680, 42))
+
+    # Toolbar background
+    pygame.draw.rect(
+        screen, PANEL, (20, 100, 960, 60), border_radius=8
+    )
+    pygame.draw.rect(
+        screen, PINK, (20, 100, 960, 60), 2, border_radius=8
+    )
+
+        # Draw glowing toolbar buttons
+    mouse_pos = pygame.mouse.get_pos()
+
+    for label, x, color in toolbar_items:
+        button_rect = pygame.Rect(x, 109, 140, 42)
+
+        # Check if the mouse is hovering over the button
+        hovered = button_rect.collidepoint(mouse_pos)
+
+        # glow effect when hovering
+        if hovered:
+            glow_surface = pygame.Surface(
+                (button_rect.width + 30, button_rect.height + 30),
+                pygame.SRCALPHA
+            )
+
+            glow_rect = pygame.Rect(
+                15, 15,
+                button_rect.width,
+                button_rect.height
+            )
+
+            # Draw several transparent outlines
+            for size, alpha in [(20, 25), (12, 45), (4, 70)]:
+                pygame.draw.rect(
+                    glow_surface,
+                    (*color, alpha),
+                    glow_rect.inflate(size, size),
+                    4,
+                    border_radius=10
+                )
+
+            screen.blit(
+                glow_surface,
+                (button_rect.x - 15, button_rect.y - 15)
+            )
+
+        # Change button appearance on hover
+        if hovered:
+            button_fill = (55, 30, 75)
+            button_color = tuple(
+                min(255, channel + 35) for channel in color
+            )
+        else:
+            button_fill = BACKGROUND
+            button_color = color
+
+        # Draw button background and border
+        pygame.draw.rect(
+            screen,
+            button_fill,
+            button_rect,
+            border_radius=6
+        )
+
+        pygame.draw.rect(
+            screen,
+            button_color,
+            button_rect,
+            2,
+            border_radius=6
+        )
+
+        # Draw button text
+        text = toolbar_font.render(
+            label,
+            True,
+            button_color
+        )
+
+        text_rect = text.get_rect(center=button_rect.center)
+        screen.blit(text, text_rect)
+
+    # Drawing canvas with gradient
+    screen.blit(canvas_gradient, canvas.topleft)
+
+    # Animate and draw stars
+    for star in stars:
+        star["y"] += star["speed"]
+
+        # Reset stars when they reach the bottom
+        if star["y"] > canvas.bottom - 8:
+            star["y"] = canvas.top + 8
+            star["x"] = random.randint(
+                canvas.left + 8,
+                canvas.right - 8
+            )
+
+        # Draw each star
+        pygame.draw.circle(
+            screen,
+            star["color"],
+            (int(star["x"]), int(star["y"])),
+            star["radius"]
+        )
+
+    # Draw canvas border on top
+    pygame.draw.rect(
+        screen, CYAN, canvas, 2, border_radius=8
+    )
+    
+    # Canvas placeholder message
+    message = message_font.render(
+        "YOUR ARTWORK STARTS HERE", True, WHITE
+    )
+    message_rect = message.get_rect(center=canvas.center)
+    screen.blit(message, message_rect)
+
+    # Update display
+    pygame.display.flip()
+    clock.tick(60)
+
+# Shut down Pygame
+pygame.quit()
