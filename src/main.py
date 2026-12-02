@@ -1,5 +1,7 @@
 import pygame
 import random
+import colorsys
+import math
 from pathlib import Path
 
 # Initialize Pygame
@@ -59,6 +61,47 @@ def vertical_gradient(width, height, start_color, end_color):
 
     return gradient
 
+#circular RGB color wheel
+def create_color_wheel(radius):
+    diameter = radius * 2
+
+    wheel = pygame.Surface(
+        (diameter, diameter),
+        pygame.SRCALPHA
+    )
+
+    for y in range(diameter):
+        for x in range(diameter):
+
+            dx = x - radius
+            dy = y - radius
+
+            distance = math.sqrt(dx**2 + dy**2)
+
+            if distance <= radius:
+
+                # Calculate hue from the angle
+                hue = (
+                    math.atan2(-dy, dx) / (2 * math.pi)
+                ) % 1.0
+
+                # Calculate saturation from distance
+                saturation = distance / radius
+
+                # Convert HSV to RGB
+                rgb = colorsys.hsv_to_rgb(
+                    hue, saturation, 1.0
+                )
+
+                color = tuple(
+                    int(channel * 255)
+                    for channel in rgb
+                )
+
+                wheel.set_at((x, y), (*color, 255))
+
+    return wheel
+
 # Custom retro arcade fonts
 title_font = pygame.font.Font(str(FONT_PATH), 24)
 toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
@@ -88,6 +131,15 @@ brush_size = 8
 # Drawing state
 is_drawing = False
 last_pos = None
+
+# Color picker settings
+color_wheel_radius = 100
+
+color_wheel = create_color_wheel(
+    color_wheel_radius
+)
+
+selected_color = CYAN
 
 # Animated starfield
 stars = []
@@ -119,7 +171,7 @@ clock = pygame.time.Clock()
 running = True
 
 while running:
-        # Handle events
+    # Handle events
     for event in pygame.event.get():
 
         if event.type == pygame.QUIT:
@@ -222,7 +274,7 @@ while running:
         screen, PINK, (20, 100, 960, 60), 2, border_radius=8
     )
 
-        # Draw glowing toolbar buttons
+    # Draw glowing toolbar buttons
     mouse_pos = pygame.mouse.get_pos()
 
     for label, x, color in toolbar_items:
@@ -276,7 +328,7 @@ while running:
             button_rect,
             border_radius=6
         )
-
+            
         pygame.draw.rect(
             screen,
             button_color,
@@ -318,8 +370,8 @@ while running:
             star["radius"]
        )
 
-        # Display user artwork over the animated background
-        screen.blit(drawing_surface, canvas.topleft)
+    # Display user artwork over the animated background
+    screen.blit(drawing_surface, canvas.topleft)
 
     # Draw canvas border on top
     pygame.draw.rect(
@@ -331,4 +383,4 @@ while running:
     clock.tick(60)
 
 # Shut down Pygame
-pygame.quit()
+pygame.quit() 
