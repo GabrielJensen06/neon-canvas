@@ -75,6 +75,19 @@ canvas_gradient = vertical_gradient(
     (43, 10, 70),
     (8, 24, 55)
 )
+# Transparent layer for user artwork
+drawing_surface = pygame.Surface(
+    (canvas.width, canvas.height),
+    pygame.SRCALPHA
+)
+
+# Brush settings
+brush_color = CYAN
+brush_size = 8
+
+# Drawing state
+is_drawing = False
+last_pos = None
 
 # Animated starfield
 stars = []
@@ -106,10 +119,79 @@ clock = pygame.time.Clock()
 running = True
 
 while running:
-    # Handle events
+        # Handle events
     for event in pygame.event.get():
+
         if event.type == pygame.QUIT:
             running = False
+
+        # Start drawing when the left mouse button is pressed
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and canvas.collidepoint(event.pos)
+        ):
+            is_drawing = True
+
+            # Convert screen coordinates to canvas coordinates
+            last_pos = (
+                event.pos[0] - canvas.left,
+                event.pos[1] - canvas.top
+            )
+
+            # Draw the initial point
+            pygame.draw.circle(
+                drawing_surface,
+                brush_color,
+                last_pos,
+                brush_size // 2
+            )
+
+        # Continue drawing while the mouse moves
+        elif event.type == pygame.MOUSEMOTION and is_drawing:
+
+            if canvas.collidepoint(event.pos):
+
+                current_pos = (
+                    event.pos[0] - canvas.left,
+                    event.pos[1] - canvas.top
+                )
+
+                if last_pos is not None:
+                    pygame.draw.line(
+                        drawing_surface,
+                        brush_color,
+                        last_pos,
+                        current_pos,
+                        brush_size
+                    )
+
+                    pygame.draw.circle(
+                        drawing_surface,
+                        brush_color,
+                        current_pos,
+                        brush_size // 2
+                    )
+                else:
+                    pygame.draw.circle(
+                        drawing_surface,
+                        brush_color,
+                        current_pos,
+                        brush_size // 2
+                    )
+
+                last_pos = current_pos
+
+            else:
+                last_pos = None
+
+        # Stop drawing when the mouse button is released
+        elif (
+            event.type == pygame.MOUSEBUTTONUP
+            and event.button == 1
+        ):
+            is_drawing = False
+            last_pos = None
 
     # Background
     screen.fill(BACKGROUND)
@@ -234,20 +316,16 @@ while running:
             star["color"],
             (int(star["x"]), int(star["y"])),
             star["radius"]
-        )
+       )
+
+        # Display user artwork over the animated background
+        screen.blit(drawing_surface, canvas.topleft)
 
     # Draw canvas border on top
     pygame.draw.rect(
         screen, CYAN, canvas, 2, border_radius=8
     )
     
-    # Canvas placeholder message
-    message = message_font.render(
-        "YOUR ARTWORK STARTS HERE", True, WHITE
-    )
-    message_rect = message.get_rect(center=canvas.center)
-    screen.blit(message, message_rect)
-
     # Update display
     pygame.display.flip()
     clock.tick(60)
