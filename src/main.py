@@ -141,6 +141,21 @@ color_wheel = create_color_wheel(
 
 selected_color = CYAN
 
+# Color picker interface
+color_picker_open = False
+
+color_picker_panel = pygame.Rect(330, 190, 340, 320)
+
+color_wheel_rect = pygame.Rect(
+    450, 245,
+    color_wheel_radius * 2,
+    color_wheel_radius * 2
+)
+
+color_preview_rect = pygame.Rect(365, 280, 55, 55)
+
+close_button_rect = pygame.Rect(620, 205, 30, 30)
+
 # Animated starfield
 stars = []
 
@@ -172,26 +187,60 @@ running = True
 
 while running:
     # Handle events
+    
     for event in pygame.event.get():
 
         if event.type == pygame.QUIT:
             running = False
 
-        # Start drawing when the left mouse button is pressed
+        # Close the color picker
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and color_picker_open
+            and close_button_rect.collidepoint(event.pos)
+        ):
+            color_picker_open = False
+
+        # Select a color from the wheel
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and color_picker_open
+            and color_wheel_rect.collidepoint(event.pos)
+        ):
+            wheel_x = event.pos[0] - color_wheel_rect.x
+            wheel_y = event.pos[1] - color_wheel_rect.y
+
+            # Only select colors inside the circular wheel
+            wheel_pixel = color_wheel.get_at((wheel_x, wheel_y))
+
+            if wheel_pixel.a > 0:
+                selected_color = wheel_pixel[:3]
+                brush_color = selected_color
+
+        # Open color picker using COLOR button
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and pygame.Rect(350, 109, 140, 42).collidepoint(event.pos)
+        ):
+            color_picker_open = True
+
+        # Start drawing on canvas
         elif (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
             and canvas.collidepoint(event.pos)
+            and not color_picker_open
         ):
             is_drawing = True
 
-            # Convert screen coordinates to canvas coordinates
             last_pos = (
                 event.pos[0] - canvas.left,
                 event.pos[1] - canvas.top
             )
 
-            # Draw the initial point
             pygame.draw.circle(
                 drawing_surface,
                 brush_color,
@@ -199,7 +248,7 @@ while running:
                 brush_size // 2
             )
 
-        # Continue drawing while the mouse moves
+        # Continue drawing while mouse moves
         elif event.type == pygame.MOUSEMOTION and is_drawing:
 
             if canvas.collidepoint(event.pos):
@@ -224,6 +273,7 @@ while running:
                         current_pos,
                         brush_size // 2
                     )
+
                 else:
                     pygame.draw.circle(
                         drawing_surface,
@@ -237,7 +287,7 @@ while running:
             else:
                 last_pos = None
 
-        # Stop drawing when the mouse button is released
+        # Stop drawing
         elif (
             event.type == pygame.MOUSEBUTTONUP
             and event.button == 1
@@ -377,7 +427,82 @@ while running:
     pygame.draw.rect(
         screen, CYAN, canvas, 2, border_radius=8
     )
-    
+
+    # Display color picker panel
+    if color_picker_open:
+
+        # Panel background
+        pygame.draw.rect(
+            screen,
+            PANEL,
+            color_picker_panel,
+            border_radius=12
+        )
+
+        # Neon panel border
+        pygame.draw.rect(
+            screen,
+            CYAN,
+            color_picker_panel,
+            2,
+            border_radius=12
+        )
+
+        # Panel title
+        picker_title = toolbar_font.render(
+            "COLOR PICKER",
+            True,
+            CYAN
+        )
+
+        screen.blit(
+            picker_title,
+            (370, 210)
+        )
+
+        # Display color wheel
+        screen.blit(
+            color_wheel,
+            color_wheel_rect.topleft
+        )
+
+        # Current color preview
+        pygame.draw.rect(
+            screen,
+            selected_color,
+            color_preview_rect,
+            border_radius=6
+        )
+
+        pygame.draw.rect(
+            screen,
+            WHITE,
+            color_preview_rect,
+            2,
+            border_radius=6
+        )
+
+        # Close button
+        pygame.draw.rect(
+            screen,
+            PINK,
+            close_button_rect,
+            border_radius=5
+        )
+
+        close_text = small_font.render(
+            "X",
+            True,
+            WHITE
+        )
+
+        screen.blit(
+            close_text,
+            close_text.get_rect(
+                center=close_button_rect.center
+            )
+        )
+
     # Update display
     pygame.display.flip()
     clock.tick(60)
