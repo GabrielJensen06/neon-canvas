@@ -128,6 +128,19 @@ drawing_surface = pygame.Surface(
 brush_color = CYAN
 brush_size = 8
 
+# Available brush sizes
+brush_size_options = [4, 8, 14, 20]
+
+# Brush-size picker
+size_picker_open = False
+
+size_picker_panel = pygame.Rect(385, 180, 250, 100)
+
+size_option_rects = [
+    pygame.Rect(400 + i * 52, 225, 44, 38)
+    for i in range(len(brush_size_options))
+]
+
 # Drawing state
 is_drawing = False
 last_pos = None
@@ -219,20 +232,54 @@ while running:
                 selected_color = wheel_pixel[:3]
                 brush_color = selected_color
 
-        # Open color picker using COLOR button
+                # Open color picker using COLOR button
         elif (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
             and pygame.Rect(350, 109, 140, 42).collidepoint(event.pos)
         ):
             color_picker_open = True
+            size_picker_open = False
 
-        # Start drawing on canvas
+        # Open brush-size picker using SIZE button
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and pygame.Rect(510, 109, 140, 42).collidepoint(event.pos)
+        ):
+            size_picker_open = not size_picker_open
+            color_picker_open = False
+
+        # Select a brush size
+        elif (
+            event.type == pygame.MOUSEBUTTONDOWN
+            and event.button == 1
+            and size_picker_open
+        ):
+            selected_size = None
+
+            for size, rect in zip(
+                brush_size_options,
+                size_option_rects
+            ):
+                if rect.collidepoint(event.pos):
+                    selected_size = size
+                    break
+
+            if selected_size is not None:
+                brush_size = selected_size
+                size_picker_open = False
+
+            elif not size_picker_panel.collidepoint(event.pos):
+                size_picker_open = False
+
+               # Start drawing on canvas
         elif (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
             and canvas.collidepoint(event.pos)
             and not color_picker_open
+            and not size_picker_open
         ):
             is_drawing = True
 
@@ -241,6 +288,7 @@ while running:
                 event.pos[1] - canvas.top
             )
 
+            # Draw the initial point
             pygame.draw.circle(
                 drawing_surface,
                 brush_color,
@@ -502,6 +550,70 @@ while running:
                 center=close_button_rect.center
             )
         )
+        # Display brush-size picker
+    if size_picker_open:
+
+        # Panel background
+        pygame.draw.rect(
+            screen,
+            PANEL,
+            size_picker_panel,
+            border_radius=10
+        )
+
+        # Panel border
+        pygame.draw.rect(
+            screen,
+            CYAN,
+            size_picker_panel,
+            2,
+            border_radius=10
+        )
+
+        # Panel title
+        size_title = small_font.render(
+            "BRUSH SIZE",
+            True,
+            CYAN
+        )
+
+        screen.blit(size_title, (400, 192))
+
+        # Draw size options
+        for size, rect in zip(
+            brush_size_options,
+            size_option_rects
+        ):
+            selected = size == brush_size
+
+            button_color = PINK if selected else WHITE
+            button_fill = (55, 30, 75) if selected else BACKGROUND
+
+            pygame.draw.rect(
+                screen,
+                button_fill,
+                rect,
+                border_radius=5
+            )
+
+            pygame.draw.rect(
+                screen,
+                button_color,
+                rect,
+                2,
+                border_radius=5
+            )
+
+            size_text = small_font.render(
+                str(size),
+                True,
+                button_color
+            )
+
+            screen.blit(
+                size_text,
+                size_text.get_rect(center=rect.center)
+            )
 
     # Update display
     pygame.display.flip()
