@@ -61,7 +61,7 @@ def vertical_gradient(width, height, start_color, end_color):
 
     return gradient
 
-#circular RGB color wheel
+# Circular RGB color wheel
 def create_color_wheel(radius):
     diameter = radius * 2
 
@@ -105,7 +105,6 @@ def create_color_wheel(radius):
 # Custom retro arcade fonts
 title_font = pygame.font.Font(str(FONT_PATH), 24)
 toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
-message_font = pygame.font.Font(str(FONT_PATH), 12)
 small_font = pygame.font.Font(str(FONT_PATH), 10)
 
 # Main drawing area
@@ -118,6 +117,49 @@ canvas_gradient = vertical_gradient(
     (43, 10, 70),
     (8, 24, 55)
 )
+
+# Erase artwork using a transparent mask
+def erase_segment(surface, start, end, size):
+    radius = max(size // 2, 1)
+    stamp_size = radius * 2 + 1
+
+    # Create a mask that preserves pixels outside the eraser circle
+    eraser_stamp = pygame.Surface(
+        (stamp_size, stamp_size),
+        pygame.SRCALPHA
+    )
+
+    eraser_stamp.fill((255, 255, 255, 255))
+
+    # Make the circle completely transparent
+    pygame.draw.circle(
+        eraser_stamp,
+        (0, 0, 0, 0),
+        (radius, radius),
+        radius
+    )
+
+    # Calculate points along the eraser movement
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+
+    distance = math.hypot(dx, dy)
+    spacing = max(radius * 0.5, 1)
+    steps = max(int(distance / spacing), 1)
+
+    for step in range(steps + 1):
+        amount = step / steps
+
+        x = round(start[0] + dx * amount)
+        y = round(start[1] + dy * amount)
+
+        # Multiply the artwork by the eraser mask
+        surface.blit(
+            eraser_stamp,
+            (x - radius, y - radius),
+            special_flags=pygame.BLEND_RGBA_MULT
+        )
+
 # Transparent layer for user artwork
 drawing_surface = pygame.Surface(
     (canvas.width, canvas.height),
@@ -127,6 +169,9 @@ drawing_surface = pygame.Surface(
 # Brush settings
 brush_color = CYAN
 brush_size = 8
+
+# Eraser settings
+eraser_mode = False
 
 # Available brush sizes
 brush_size_options = [4, 8, 14, 20]
@@ -200,103 +245,98 @@ running = True
 
 while running:
     # Handle events
-    
+        
     for event in pygame.event.get():
 
         if event.type == pygame.QUIT:
             running = False
 
-        # Close the color picker
+        # Handle left mouse clicks
         elif (
             event.type == pygame.MOUSEBUTTONDOWN
             and event.button == 1
-            and color_picker_open
-            and close_button_rect.collidepoint(event.pos)
         ):
-            color_picker_open = False
 
-        # Select a color from the wheel
-        elif (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and color_picker_open
-            and color_wheel_rect.collidepoint(event.pos)
-        ):
-            wheel_x = event.pos[0] - color_wheel_rect.x
-            wheel_y = event.pos[1] - color_wheel_rect.y
-
-            # Only select colors inside the circular wheel
-            wheel_pixel = color_wheel.get_at((wheel_x, wheel_y))
-
-            if wheel_pixel.a > 0:
-                selected_color = wheel_pixel[:3]
-                brush_color = selected_color
-
-                # Open color picker using COLOR button
-        elif (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and pygame.Rect(350, 109, 140, 42).collidepoint(event.pos)
-        ):
-            color_picker_open = True
-            size_picker_open = False
-
-        # Open brush-size picker using SIZE button
-        elif (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and pygame.Rect(510, 109, 140, 42).collidepoint(event.pos)
-        ):
-            size_picker_open = not size_picker_open
-            color_picker_open = False
-
-        # Select a brush size
-        elif (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and size_picker_open
-        ):
-            selected_size = None
-
-            for size, rect in zip(
-                brush_size_options,
-                size_option_rects
-            ):
-                if rect.collidepoint(event.pos):
-                    selected_size = size
-                    break
-
-            if selected_size is not None:
-                brush_size = selected_size
+            # Toggle eraser mode
+            if pygame.Rect(670, 109, 140, 42).collidepoint(event.pos):
+                eraser_mode = not eraser_mode
+                color_picker_open = False
                 size_picker_open = False
 
-            elif not size_picker_panel.collidepoint(event.pos):
+            # Open color picker
+            elif pygame.Rect(350, 109, 140, 42).collidepoint(event.pos):
+                color_picker_open = True
                 size_picker_open = False
 
-               # Start drawing on canvas
-        elif (
-            event.type == pygame.MOUSEBUTTONDOWN
-            and event.button == 1
-            and canvas.collidepoint(event.pos)
-            and not color_picker_open
-            and not size_picker_open
-        ):
-            is_drawing = True
+            # Open or close size picker
+            elif pygame.Rect(510, 109, 140, 42).collidepoint(event.pos):
+                size_picker_open = not size_picker_open
+                color_picker_open = False
 
-            last_pos = (
-                event.pos[0] - canvas.left,
-                event.pos[1] - canvas.top
-            )
+            # Handle color picker selections
+            elif color_picker_open:
 
-            # Draw the initial point
-            pygame.draw.circle(
-                drawing_surface,
-                brush_color,
-                last_pos,
-                brush_size // 2
-            )
+                if close_button_rect.collidepoint(event.pos):
+                    color_picker_open = False
 
-        # Continue drawing while mouse moves
+                elif color_wheel_rect.collidepoint(event.pos):
+                    wheel_x = event.pos[0] - color_wheel_rect.x
+                    wheel_y = event.pos[1] - color_wheel_rect.y
+
+                    wheel_pixel = color_wheel.get_at(
+                        (wheel_x, wheel_y)
+                    )
+
+                    if wheel_pixel.a > 0:
+                        selected_color = wheel_pixel[:3]
+                        brush_color = selected_color
+
+            # Handle brush-size selections
+            elif size_picker_open:
+
+                selected_size = None
+
+                for size, rect in zip(
+                    brush_size_options,
+                    size_option_rects
+                ):
+                    if rect.collidepoint(event.pos):
+                        selected_size = size
+                        break
+
+                if selected_size is not None:
+                    brush_size = selected_size
+                    size_picker_open = False
+
+                elif not size_picker_panel.collidepoint(event.pos):
+                    size_picker_open = False
+
+            # Start drawing or erasing
+            elif canvas.collidepoint(event.pos):
+
+                is_drawing = True
+
+                last_pos = (
+                    event.pos[0] - canvas.left,
+                    event.pos[1] - canvas.top
+                )
+
+                if eraser_mode:
+                    erase_segment(
+                        drawing_surface,
+                        last_pos,
+                        last_pos,
+                        brush_size
+                    )
+                else:
+                    pygame.draw.circle(
+                        drawing_surface,
+                        brush_color,
+                        last_pos,
+                        brush_size // 2
+                    )
+
+        # Continue drawing or erasing while moving the mouse
         elif event.type == pygame.MOUSEMOTION and is_drawing:
 
             if canvas.collidepoint(event.pos):
@@ -307,35 +347,53 @@ while running:
                 )
 
                 if last_pos is not None:
-                    pygame.draw.line(
-                        drawing_surface,
-                        brush_color,
-                        last_pos,
-                        current_pos,
-                        brush_size
-                    )
 
-                    pygame.draw.circle(
-                        drawing_surface,
-                        brush_color,
-                        current_pos,
-                        brush_size // 2
-                    )
+                    if eraser_mode:
+                        erase_segment(
+                            drawing_surface,
+                            last_pos,
+                            current_pos,
+                            brush_size
+                        )
+
+                    else:
+                        pygame.draw.line(
+                            drawing_surface,
+                            brush_color,
+                            last_pos,
+                            current_pos,
+                            brush_size
+                        )
+
+                        pygame.draw.circle(
+                            drawing_surface,
+                            brush_color,
+                            current_pos,
+                            brush_size // 2
+                        )
 
                 else:
-                    pygame.draw.circle(
-                        drawing_surface,
-                        brush_color,
-                        current_pos,
-                        brush_size // 2
-                    )
+                    if eraser_mode:
+                        erase_segment(
+                            drawing_surface,
+                            current_pos,
+                            current_pos,
+                            brush_size
+                        )
+                    else:
+                        pygame.draw.circle(
+                            drawing_surface,
+                            brush_color,
+                            current_pos,
+                            brush_size // 2
+                        )
 
                 last_pos = current_pos
 
             else:
                 last_pos = None
 
-        # Stop drawing
+        # Stop drawing when the mouse is released
         elif (
             event.type == pygame.MOUSEBUTTONUP
             and event.button == 1
@@ -381,8 +439,10 @@ while running:
         # Check if the mouse is hovering over the button
         hovered = button_rect.collidepoint(mouse_pos)
 
+        active = label == "ERASER" and eraser_mode
+
         # glow effect when hovering
-        if hovered:
+        if hovered or active:
             glow_surface = pygame.Surface(
                 (button_rect.width + 30, button_rect.height + 30),
                 pygame.SRCALPHA
@@ -410,7 +470,7 @@ while running:
             )
 
         # Change button appearance on hover
-        if hovered:
+        if hovered or active:
             button_fill = (55, 30, 75)
             button_color = tuple(
                 min(255, channel + 35) for channel in color
