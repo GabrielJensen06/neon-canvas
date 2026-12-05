@@ -254,18 +254,17 @@ brush_size = 8
 # Eraser settings
 eraser_mode = False
 
-# Available brush sizes
-brush_size_options = [4, 8, 14, 20]
-
-# Brush-size picker
+# Custom brush and eraser size settings
 size_picker_open = False
+size_input_active = False
+size_input_text = str(brush_size)
 
-size_picker_panel = pygame.Rect(385, 180, 250, 100)
+MIN_BRUSH_SIZE = 1
+MAX_BRUSH_SIZE = 100
 
-size_option_rects = [
-    pygame.Rect(400 + i * 52, 225, 44, 38)
-    for i in range(len(brush_size_options))
-]
+# Brush-size input panel
+size_picker_panel = pygame.Rect(365, 180, 270, 130)
+size_input_rect = pygame.Rect(425, 235, 150, 40)
 
 # Brush style settings
 brush_style = "SMOOTH"
@@ -372,6 +371,8 @@ while running:
             # Open size picker
             elif pygame.Rect(510, 109, 140, 42).collidepoint(event.pos):
                 size_picker_open = not size_picker_open
+                size_input_active = False
+                size_input_text = str(brush_size)
                 color_picker_open = False
                 brush_picker_open = False
 
@@ -464,26 +465,17 @@ while running:
                 elif not brush_picker_panel.collidepoint(event.pos):
                     brush_picker_open = False
 
-            # Handle brush-size selections
+            # Handle brush-size input
             elif size_picker_open:
 
-                selected_size = None
-
-                for size, rect in zip(
-                    brush_size_options,
-                    size_option_rects
-                ):
-                    if rect.collidepoint(event.pos):
-                        selected_size = size
-                        break
-
-                if selected_size is not None:
-                    brush_size = selected_size
-                    size_picker_open = False
+                if size_input_rect.collidepoint(event.pos):
+                    size_input_text = ""
+                    size_input_active = True
 
                 elif not size_picker_panel.collidepoint(event.pos):
                     size_picker_open = False
-
+                    size_input_active = False
+            
             # Start drawing or erasing
             elif canvas.collidepoint(event.pos):
 
@@ -510,7 +502,33 @@ while running:
                         brush_size,
                         brush_style
                     )
+        # Handle keyboard input for brush size
+        elif (
+            event.type == pygame.KEYDOWN
+            and size_picker_open
+            and size_input_active
+        ):
 
+            if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
+                if size_input_text:
+                    brush_size = max(
+                        MIN_BRUSH_SIZE,
+                        min(int(size_input_text), MAX_BRUSH_SIZE)
+                    )
+
+                size_input_text = str(brush_size)
+                size_input_active = False
+
+            elif event.key == pygame.K_BACKSPACE:
+                size_input_text = size_input_text[:-1]
+
+            elif event.key == pygame.K_ESCAPE:
+                size_input_text = str(brush_size)
+                size_input_active = False
+
+            elif event.unicode.isdigit() and len(size_input_text) < 3:
+                size_input_text += event.unicode
+                
         # Continue drawing or erasing
         elif event.type == pygame.MOUSEMOTION and is_drawing:
 
@@ -844,7 +862,7 @@ while running:
                 style_text.get_rect(center=rect.center)
             )
             
-        # Display brush-size picker
+            # Display custom brush-size input panel
     if size_picker_open:
 
         # Panel background
@@ -866,48 +884,64 @@ while running:
 
         # Panel title
         size_title = small_font.render(
-            "BRUSH SIZE",
+            "BRUSH / ERASER SIZE",
             True,
             CYAN
         )
 
-        screen.blit(size_title, (400, 192))
-
-        # Draw size options
-        for size, rect in zip(
-            brush_size_options,
-            size_option_rects
-        ):
-            selected = size == brush_size
-
-            button_color = PINK if selected else WHITE
-            button_fill = (55, 30, 75) if selected else BACKGROUND
-
-            pygame.draw.rect(
-                screen,
-                button_fill,
-                rect,
-                border_radius=5
+        screen.blit(
+            size_title,
+            size_title.get_rect(
+                center=(500, 207)
             )
+        )
 
-            pygame.draw.rect(
-                screen,
-                button_color,
-                rect,
-                2,
-                border_radius=5
-            )
+        # Input field background
+        pygame.draw.rect(
+            screen,
+            BACKGROUND,
+            size_input_rect,
+            border_radius=5
+        )
 
-            size_text = small_font.render(
-                str(size),
-                True,
-                button_color
-            )
+        # Highlight the field when active
+        input_border = PINK if size_input_active else WHITE
 
-            screen.blit(
-                size_text,
-                size_text.get_rect(center=rect.center)
+        pygame.draw.rect(
+            screen,
+            input_border,
+            size_input_rect,
+            2,
+            border_radius=5
+        )
+
+        # Display typed size
+        size_text = small_font.render(
+            size_input_text,
+            True,
+            WHITE
+        )
+
+        screen.blit(
+            size_text,
+            size_text.get_rect(
+                center=size_input_rect.center
             )
+        )
+
+        # Instructions
+        instruction_text = brush_picker_font.render(
+            "TYPE 1-100 AND PRESS ENTER",
+            True,
+            YELLOW
+        )
+
+        screen.blit(
+            instruction_text,
+            instruction_text.get_rect(
+                center=(500, 285)
+            )
+        )
 
     # Update display
     pygame.display.flip()
