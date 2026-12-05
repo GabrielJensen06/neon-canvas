@@ -7,12 +7,27 @@ from pathlib import Path
 # Initialize Pygame
 pygame.init()
 # Custom arcade font location
+# Project directories
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+# Project directories
+PROJECT_DIR = Path(__file__).resolve().parent.parent
+
+# Custom arcade font location
 FONT_PATH = (
-    Path(__file__).resolve().parent.parent
+    PROJECT_DIR
     / "assets"
     / "fonts"
     / "PressStart2P-Regular.ttf"
 )
+
+# Artwork export directory
+ARTWORK_DIR = PROJECT_DIR / "artwork"
+ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
+
+# Artwork export directory
+ARTWORK_DIR = PROJECT_DIR / "artwork"
+ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
 
 # Window settings
 WIDTH = 1000
@@ -365,6 +380,51 @@ while running:
                 brush_picker_open = not brush_picker_open
                 color_picker_open = False
                 size_picker_open = False
+
+            # Save artwork as PNG
+            elif pygame.Rect(830, 109, 140, 42).collidepoint(event.pos):
+
+                # Create a transparent export surface
+                export_surface = pygame.Surface(
+                    (canvas.width, canvas.height),
+                    pygame.SRCALPHA
+                )
+
+                # Add the canvas gradient
+                export_surface.blit(
+                    canvas_gradient,
+                    (0, 0)
+                )
+
+                # Add the current starfield
+                for star in stars:
+                    star_position = (
+                        int(star["x"] - canvas.left),
+                        int(star["y"] - canvas.top)
+                    )
+
+                    pygame.draw.circle(
+                        export_surface,
+                        star["color"],
+                        star_position,
+                        star["radius"]
+                    )
+
+                # Add the user's artwork
+                export_surface.blit(
+                    drawing_surface,
+                    (0, 0)
+                )
+
+                # Save the PNG file
+                export_path = ARTWORK_DIR / "neon_canvas.png"
+
+                pygame.image.save(
+                    export_surface,
+                    str(export_path)
+                )
+
+                print(f"Artwork saved successfully: {export_path}")
 
             # Handle color picker
             elif color_picker_open:
