@@ -106,6 +106,7 @@ def create_color_wheel(radius):
 title_font = pygame.font.Font(str(FONT_PATH), 24)
 toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
 small_font = pygame.font.Font(str(FONT_PATH), 10)
+brush_picker_font = pygame.font.Font(str(FONT_PATH), 7)
 
 # Main drawing area
 canvas = pygame.Rect(30, 175, 940, 495)
@@ -160,6 +161,71 @@ def erase_segment(surface, start, end, size):
             special_flags=pygame.BLEND_RGBA_MULT
         )
 
+    # Draw using the selected brush style
+def draw_brush_stroke(surface, start, end, color, size, style):
+        dx = end[0] - start[0]
+        dy = end[1] - start[1]
+        distance = math.hypot(dx, dy)
+
+        if style == "SMOOTH":
+            pygame.draw.line(surface, color, start, end, size)
+            pygame.draw.circle(surface, color, start, size // 2)
+            pygame.draw.circle(surface, color, end, size // 2)
+
+        elif style == "SQUARE":
+            spacing = max(size * 0.4, 1)
+            steps = max(int(distance / spacing), 1)
+
+            for step in range(steps + 1):
+                amount = step / steps
+
+                x = round(start[0] + dx * amount)
+                y = round(start[1] + dy * amount)
+
+                square = pygame.Rect(
+                    x - size // 2,
+                    y - size // 2,
+                    size,
+                    size
+                )
+
+                pygame.draw.rect(surface, color, square)
+
+        elif style == "SCRATCHY":
+            spacing = max(size * 0.4, 1)
+            steps = max(int(distance / spacing), 1)
+
+            for step in range(steps + 1):
+                amount = step / steps
+
+                x = start[0] + dx * amount
+                y = start[1] + dy * amount
+
+                for _ in range(2):
+                    offset_x = random.uniform(-size / 2, size / 2)
+                    offset_y = random.uniform(-size / 2, size / 2)
+
+                    length = random.uniform(size * 0.5, size * 1.5)
+                    angle = random.uniform(0, math.pi * 2)
+
+                    scratch_start = (
+                        round(x + offset_x),
+                        round(y + offset_y)
+                    )
+
+                    scratch_end = (
+                        round(x + offset_x + math.cos(angle) * length),
+                        round(y + offset_y + math.sin(angle) * length)
+                    )
+
+                    pygame.draw.line(
+                        surface,
+                        color,
+                        scratch_start,
+                        scratch_end,
+                        random.choice([1, 1, 2])
+                    )
+
 # Transparent layer for user artwork
 drawing_surface = pygame.Surface(
     (canvas.width, canvas.height),
@@ -184,6 +250,24 @@ size_picker_panel = pygame.Rect(385, 180, 250, 100)
 size_option_rects = [
     pygame.Rect(400 + i * 52, 225, 44, 38)
     for i in range(len(brush_size_options))
+]
+
+# Brush style settings
+brush_style = "SMOOTH"
+
+brush_style_options = [
+    "SMOOTH",
+    "SQUARE",
+    "SCRATCHY"
+]
+
+brush_picker_open = False
+
+brush_picker_panel = pygame.Rect(315, 180, 370, 110)
+
+brush_style_rects = [
+    pygame.Rect(330 + i * 112, 230, 105, 42)
+    for i in range(len(brush_style_options))
 ]
 
 # Drawing state
@@ -243,9 +327,9 @@ toolbar_items = [
 clock = pygame.time.Clock()
 running = True
 
+
 while running:
     # Handle events
-        
     for event in pygame.event.get():
 
         if event.type == pygame.QUIT:
@@ -262,18 +346,27 @@ while running:
                 eraser_mode = not eraser_mode
                 color_picker_open = False
                 size_picker_open = False
+                brush_picker_open = False
 
             # Open color picker
             elif pygame.Rect(350, 109, 140, 42).collidepoint(event.pos):
                 color_picker_open = True
                 size_picker_open = False
+                brush_picker_open = False
 
-            # Open or close size picker
+            # Open size picker
             elif pygame.Rect(510, 109, 140, 42).collidepoint(event.pos):
                 size_picker_open = not size_picker_open
                 color_picker_open = False
+                brush_picker_open = False
 
-            # Handle color picker selections
+            # Open brush-style picker
+            elif pygame.Rect(190, 109, 140, 42).collidepoint(event.pos):
+                brush_picker_open = not brush_picker_open
+                color_picker_open = False
+                size_picker_open = False
+
+            # Handle color picker
             elif color_picker_open:
 
                 if close_button_rect.collidepoint(event.pos):
@@ -290,6 +383,26 @@ while running:
                     if wheel_pixel.a > 0:
                         selected_color = wheel_pixel[:3]
                         brush_color = selected_color
+
+            # Handle brush-style selections
+            elif brush_picker_open:
+
+                selected_style = None
+
+                for style, rect in zip(
+                    brush_style_options,
+                    brush_style_rects
+                ):
+                    if rect.collidepoint(event.pos):
+                        selected_style = style
+                        break
+
+                if selected_style is not None:
+                    brush_style = selected_style
+                    brush_picker_open = False
+
+                elif not brush_picker_panel.collidepoint(event.pos):
+                    brush_picker_open = False
 
             # Handle brush-size selections
             elif size_picker_open:
@@ -329,14 +442,16 @@ while running:
                         brush_size
                     )
                 else:
-                    pygame.draw.circle(
+                    draw_brush_stroke(
                         drawing_surface,
-                        brush_color,
                         last_pos,
-                        brush_size // 2
+                        last_pos,
+                        brush_color,
+                        brush_size,
+                        brush_style
                     )
 
-        # Continue drawing or erasing while moving the mouse
+        # Continue drawing or erasing
         elif event.type == pygame.MOUSEMOTION and is_drawing:
 
             if canvas.collidepoint(event.pos):
@@ -355,21 +470,14 @@ while running:
                             current_pos,
                             brush_size
                         )
-
                     else:
-                        pygame.draw.line(
+                        draw_brush_stroke(
                             drawing_surface,
-                            brush_color,
                             last_pos,
                             current_pos,
-                            brush_size
-                        )
-
-                        pygame.draw.circle(
-                            drawing_surface,
                             brush_color,
-                            current_pos,
-                            brush_size // 2
+                            brush_size,
+                            brush_style
                         )
 
                 else:
@@ -381,11 +489,13 @@ while running:
                             brush_size
                         )
                     else:
-                        pygame.draw.circle(
+                        draw_brush_stroke(
                             drawing_surface,
-                            brush_color,
                             current_pos,
-                            brush_size // 2
+                            current_pos,
+                            brush_color,
+                            brush_size,
+                            brush_style
                         )
 
                 last_pos = current_pos
@@ -393,7 +503,7 @@ while running:
             else:
                 last_pos = None
 
-        # Stop drawing when the mouse is released
+        # Stop drawing when mouse is released
         elif (
             event.type == pygame.MOUSEBUTTONUP
             and event.button == 1
@@ -610,6 +720,70 @@ while running:
                 center=close_button_rect.center
             )
         )
+
+    # Display brush-style picker
+    if brush_picker_open:
+
+        pygame.draw.rect(
+            screen,
+            PANEL,
+            brush_picker_panel,
+            border_radius=10
+        )
+
+        pygame.draw.rect(
+            screen,
+            PINK,
+            brush_picker_panel,
+            2,
+            border_radius=10
+        )
+
+        # Panel title
+        style_title = small_font.render(
+            "SELECT BRUSH STYLE",
+            True,
+            CYAN
+        )
+
+        screen.blit(style_title, (335, 195))
+
+        # Draw style selection buttons
+        for style, rect in zip(
+            brush_style_options,
+            brush_style_rects
+        ):
+            selected = style == brush_style
+
+            button_color = PINK if selected else WHITE
+            button_fill = (55, 30, 75) if selected else BACKGROUND
+
+            pygame.draw.rect(
+                screen,
+                button_fill,
+                rect,
+                border_radius=5
+            )
+
+            pygame.draw.rect(
+                screen,
+                button_color,
+                rect,
+                2,
+                border_radius=5
+            )
+
+            style_text = brush_picker_font.render(
+                style,
+                True,
+                button_color
+            )
+
+            screen.blit(
+                style_text,
+                style_text.get_rect(center=rect.center)
+            )
+            
         # Display brush-size picker
     if size_picker_open:
 
