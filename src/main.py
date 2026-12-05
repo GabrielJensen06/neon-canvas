@@ -10,9 +10,6 @@ pygame.init()
 # Project directories
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
-# Project directories
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-
 # Custom arcade font location
 FONT_PATH = (
     PROJECT_DIR
@@ -118,7 +115,16 @@ def create_color_wheel(radius):
     return wheel
 
 # Custom retro arcade fonts
-title_font = pygame.font.Font(str(FONT_PATH), 24)
+if FONT_PATH.exists():
+    title_font = pygame.font.Font(str(FONT_PATH), 24)
+    toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
+    small_font = pygame.font.Font(str(FONT_PATH), 10)
+    brush_picker_font = pygame.font.Font(str(FONT_PATH), 7)
+else:
+    title_font = pygame.font.Font(None, 32)
+    toolbar_font = pygame.font.Font(None, 20)
+    small_font = pygame.font.Font(None, 20)
+    brush_picker_font = pygame.font.Font(None, 16)
 toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
 small_font = pygame.font.Font(str(FONT_PATH), 10)
 brush_picker_font = pygame.font.Font(str(FONT_PATH), 7)
@@ -330,7 +336,6 @@ for _ in range(90):
     })
 # Toolbar item positions and colors
 toolbar_items = [
-    ("DRAW", 30, CYAN),
     ("BRUSH", 190, PINK),
     ("COLOR", 350, YELLOW),
     ("SIZE", 510, CYAN),
@@ -862,7 +867,7 @@ while running:
                 style_text.get_rect(center=rect.center)
             )
             
-            # Display custom brush-size input panel
+    # Display custom brush-size input panel
     if size_picker_open:
 
         # Panel background
