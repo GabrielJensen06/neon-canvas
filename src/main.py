@@ -6,21 +6,25 @@ from pathlib import Path
 
 # Initialize Pygame
 pygame.init()
-# Custom arcade font location
+
 # Project directories
 PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 # Custom arcade font location
-FONT_PATH = (
-    PROJECT_DIR
-    / "assets"
-    / "fonts"
-    / "PressStart2P-Regular.ttf"
-)
+FONT_PATH = PROJECT_DIR / "assets" / "fonts" / "PressStart2P-Regular.ttf"
 
-# Artwork export directory
-ARTWORK_DIR = PROJECT_DIR / "artwork"
-ARTWORK_DIR.mkdir(parents=True, exist_ok=True)
+# Custom retro arcade fonts with fallback
+def load_font(size):
+    try:
+        return pygame.font.Font(str(FONT_PATH), size)
+    except (FileNotFoundError, OSError):
+        print(f"Warning: Custom font not found at {FONT_PATH}")
+        return pygame.font.SysFont("Arial", size)
+
+title_font = load_font(24)
+toolbar_font = load_font(10)
+small_font = load_font(10)
+brush_picker_font = load_font(7)
 
 # Artwork export directory
 ARTWORK_DIR = PROJECT_DIR / "artwork"
@@ -113,21 +117,6 @@ def create_color_wheel(radius):
                 wheel.set_at((x, y), (*color, 255))
 
     return wheel
-
-# Custom retro arcade fonts
-if FONT_PATH.exists():
-    title_font = pygame.font.Font(str(FONT_PATH), 24)
-    toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
-    small_font = pygame.font.Font(str(FONT_PATH), 10)
-    brush_picker_font = pygame.font.Font(str(FONT_PATH), 7)
-else:
-    title_font = pygame.font.Font(None, 32)
-    toolbar_font = pygame.font.Font(None, 20)
-    small_font = pygame.font.Font(None, 20)
-    brush_picker_font = pygame.font.Font(None, 16)
-toolbar_font = pygame.font.Font(str(FONT_PATH), 10)
-small_font = pygame.font.Font(str(FONT_PATH), 10)
-brush_picker_font = pygame.font.Font(str(FONT_PATH), 7)
 
 # Main drawing area
 canvas = pygame.Rect(30, 175, 940, 495)
