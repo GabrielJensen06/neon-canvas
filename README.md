@@ -1,6 +1,11 @@
 # neon-canvas
+
 digital art application built with Python and Pygame 
+
 Neon canvas is a retro game inspired drawing program that gives you the options of different brush sizes, brush shapes and colors.
+
+Github:
+Video: 
 
 Brushes 
 -smooth is versatile and can be used for any situation
@@ -14,3 +19,13 @@ Eraser
 
 Save 
 -if desire to save your drawings you can by simply clicking save(you can later rename the file if you want)
+
+Files 
+-artwork: this is where drawings are saved
+-assets: this is where the font is saved
+
+Third party assets used
+-arcade font
+
+Improvements/design considerations  
+I could have done more with the particle effects and perhaps have used them in a different way. I was thinking that i wanted to draw with particle effects and have a kind of van gogh painting in motion thing going on but i didn't because of time, length and strain of outside classes. More features like undo would be added but I'll have to leave it for later. 
