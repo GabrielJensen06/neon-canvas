@@ -4,8 +4,8 @@ digital art application built with Python and Pygame
 
 Neon canvas is a retro game inspired drawing program that gives you the options of different brush sizes, brush shapes and colors.
 
-Github:
-Video: 
+Github: https://github.com/GabrielJensen06/neon-canvas
+Video: https://youtu.be/gk_0x_VE0zg 
 
 Brushes 
 -smooth is versatile and can be used for any situation
