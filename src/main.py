@@ -171,7 +171,7 @@ def erase_segment(surface, start, end, size):
             special_flags=pygame.BLEND_RGBA_MULT
         )
 
-    # Draw using the selected brush style
+# Draw using the selected brush style
 def draw_brush_stroke(surface, start, end, color, size, style):
         dx = end[0] - start[0]
         dy = end[1] - start[1]
@@ -323,6 +323,52 @@ for _ in range(90):
             (120, 55, 100)
         ])
     })
+
+# Save artwork with automatic version numbering
+def save_artwork():
+
+    # Find the next available version number
+    version = 1
+
+    while True:
+        export_path = ARTWORK_DIR / f"neon_canvas_v{version}.png"
+
+        if not export_path.exists():
+            break
+
+        version += 1
+
+    # Create the export surface
+    export_surface = pygame.Surface(
+        (canvas.width, canvas.height),
+        pygame.SRCALPHA
+    )
+
+    # Add the canvas gradient
+    export_surface.blit(canvas_gradient, (0, 0))
+
+    # Add the current starfield
+    for star in stars:
+        star_position = (
+            int(star["x"] - canvas.left),
+            int(star["y"] - canvas.top)
+        )
+
+        pygame.draw.circle(
+            export_surface,
+            star["color"],
+            star_position,
+            star["radius"]
+        )
+
+    # Add the user's artwork
+    export_surface.blit(drawing_surface, (0, 0))
+
+    # Save the PNG file
+    pygame.image.save(export_surface, str(export_path))
+
+    print(f"Artwork saved successfully: {export_path}")
+
 # Toolbar item positions and colors
 toolbar_items = [
     ("BRUSH", 190, PINK),
@@ -378,49 +424,8 @@ while running:
 
             # Save artwork as PNG
             elif pygame.Rect(830, 109, 140, 42).collidepoint(event.pos):
-
-                # Create a transparent export surface
-                export_surface = pygame.Surface(
-                    (canvas.width, canvas.height),
-                    pygame.SRCALPHA
-                )
-
-                # Add the canvas gradient
-                export_surface.blit(
-                    canvas_gradient,
-                    (0, 0)
-                )
-
-                # Add the current starfield
-                for star in stars:
-                    star_position = (
-                        int(star["x"] - canvas.left),
-                        int(star["y"] - canvas.top)
-                    )
-
-                    pygame.draw.circle(
-                        export_surface,
-                        star["color"],
-                        star_position,
-                        star["radius"]
-                    )
-
-                # Add the user's artwork
-                export_surface.blit(
-                    drawing_surface,
-                    (0, 0)
-                )
-
-                # Save the PNG file
-                export_path = ARTWORK_DIR / "neon_canvas.png"
-
-                pygame.image.save(
-                    export_surface,
-                    str(export_path)
-                )
-
-                print(f"Artwork saved successfully: {export_path}")
-
+                save_artwork()
+   
             # Handle color picker
             elif color_picker_open:
 
