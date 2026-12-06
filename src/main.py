@@ -121,12 +121,12 @@ def create_color_wheel(radius):
 # Main drawing area
 canvas = pygame.Rect(30, 175, 940, 495)
 
-# Canvas gradient colors: purple to deep blue
+# Canvas balck
 canvas_gradient = vertical_gradient(
     canvas.width,
     canvas.height,
-    (43, 10, 70),
-    (8, 24, 55)
+    (0, 0, 0),
+    (0, 0, 0)
 )
 
 # Erase artwork using a transparent mask
